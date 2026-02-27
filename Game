@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Pro Racer Simulator</title>
+
+<style>
+body{
+margin:0;
+background:#1b1b1b;
+overflow:hidden;
+font-family:Arial;
+}
+
+/* GAME AREA */
+#game{
+display:block;
+background:#3a3a3a;
+}
+
+/* TOP UI */
+#ui{
+position:fixed;
+top:5px;
+width:100%;
+text-align:center;
+color:white;
+font-size:15px;
+z-index:2;
+}
+
+/* POPUP MESSAGES */
+#popup{
+position:fixed;
+top:40%;
+width:100%;
+text-align:center;
+color:white;
+font-size:22px;
+text-shadow:0 0 10px black;
+z-index:2;
+}
+
+/* CONTROLS */
+.controls{
+position:fixed;
+bottom:80px;
+width:100%;
+display:flex;
+justify-content:space-between;
+padding:0 20px;
+z-index:2;
+}
+
+button{
+width:85px;
+height:85px;
+border-radius:50%;
+border:none;
+background:#ff9800;
+color:white;
+font-size:26px;
+font-weight:bold;
+}
+
+/* AD SPACE */
+#adbar{
+position:fixed;
+bottom:0;
+left:0;
+width:100%;
+height:70px;
+background:#111;
+color:#aaa;
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:14px;
+border-top:2px solid #333;
+z-index:3;
+}
+</style>
+</head>
+
+<body>
+
+<div id="ui"></div>
+<div id="popup"></div>
+
+<canvas id="game"></canvas>
+
+<div class="controls">
+<button id="left">◀</button>
+<button id="right">▶</button>
+</div>
+
+<!-- AD BANNER SPACE -->
+<div id="adbar">
+Advertisement Space
+</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+/* leave space for ad bar */
+canvas.width=innerWidth;
+canvas.height=innerHeight-70;
+
+let player={x:200,y:200,angle:0};
+let ai=[];
+let level=1,maxLevel=30;
+let xp=0,playerLevel=1,timeLeft=25;
+
+let left=false,right=false;
+
+const ui=document.getElementById("ui");
+const popup=document.getElementById("popup");
+
+function spawnAI(){
+ai=[];
+let count=2+Math.floor(level/2);
+for(let i=0;i<count;i++){
+ai.push({
+x:Math.random()*canvas.width,
+y:Math.random()*canvas.height,
+angle:Math.random()*6.28,
+speed:1+Math.random()*1.5
+});
+}
+}
+spawnAI();
+
+document.getElementById("left").ontouchstart=()=>left=true;
+document.getElementById("left").ontouchend=()=>left=false;
+document.getElementById("right").ontouchstart=()=>right=true;
+document.getElementById("right").ontouchend=()=>right=false;
+
+function drawCar(c,color){
+ctx.save();
+ctx.translate(c.x,c.y);
+ctx.rotate(c.angle);
+ctx.fillStyle=color;
+ctx.fillRect(-20,-10,40,20);
+ctx.restore();
+}
+
+function update(){
+let speed=2+level*0.15;
+
+if(left) player.angle-=0.05;
+if(right) player.angle+=0.05;
+
+player.x+=Math.cos(player.angle)*speed;
+player.y+=Math.sin(player.angle)*speed;
+
+if(player.x<0)player.x=canvas.width;
+if(player.x>canvas.width)player.x=0;
+if(player.y<0)player.y=canvas.height;
+if(player.y>canvas.height)player.y=0;
+
+ai.forEach(c=>{
+c.x+=Math.cos(c.angle)*c.speed;
+c.y+=Math.sin(c.angle)*c.speed;
+
+if(Math.random()<0.02)c.angle+=Math.random()-0.5;
+
+if(c.x<0)c.x=canvas.width;
+if(c.x>canvas.width)c.x=0;
+if(c.y<0)c.y=canvas.height;
+if(c.y>canvas.height)c.y=0;
+
+let dx=player.x-c.x,dy=player.y-c.y;
+if(Math.hypot(dx,dy)<30){
+timeLeft-=0.4;
+showPopup("Crash! Watch out!");
+}
+});
+}
+
+function draw(){
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+ctx.strokeStyle="#555";
+for(let i=0;i<canvas.width;i+=60){
+ctx.beginPath();
+ctx.moveTo(i,0);
+ctx.lineTo(i,canvas.height);
+ctx.stroke();
+}
+
+ai.forEach(c=>drawCar(c,"yellow"));
+drawCar(player,"red");
+}
+
+function loop(){
+update();
+draw();
+ui.innerText=`Level ${level}/30 | XP ${xp} | Player Lv ${playerLevel} | Time ${timeLeft.toFixed(0)}`;
+requestAnimationFrame(loop);
+}
+loop();
+
+function showPopup(text){
+popup.innerText=text;
+setTimeout(()=>popup.innerText="",1200);
+}
+
+/* LEVEL TIMER */
+setInterval(()=>{
+timeLeft--;
+if(timeLeft<=0){
+xp+=20+Math.floor(Math.random()*20);
+playerLevel=Math.floor(xp/100)+1;
+level++;
+
+if(level>maxLevel){
+showPopup("🏆 You beat the game!");
+return;
+}
+
+timeLeft=25-Math.min(level,10);
+spawnAI();
+
+const praise=[
+"Great Driver!",
+"Awesome!",
+"Super Racer!",
+"You're Amazing!",
+"Keep Going Champion!"
+];
+showPopup(praise[Math.floor(Math.random()*praise.length)]);
+}
+},1000);
+</script>
+
+</body>
+</html>
